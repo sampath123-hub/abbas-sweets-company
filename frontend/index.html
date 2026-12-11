@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abbas Sweets Company</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="wrap"><a class="brand" href="#">🍯 Abbas Sweets</a>
+<nav id="nav"><a href="#menu">Menu</a><a href="#about">About</a><a href="#visit">Visit us</a><a href="#contact">Contact</a></nav>
+<button class="btn" id="cartBtn">Cart (<span id="count">0</span>)</button><button id="menuBtn" aria-label="Menu">☰</button></div></header>
+<div class="hero"><div class="wrap"><h1>Abbas Sweets Company</h1><p id="welcome">Freshly made Mysorepak, Mixture and Ghat Mixture.</p><a class="btn" href="#menu">Order Now</a></div></div>
+<section id="menu"><div class="wrap"><h2>Our menu</h2><div class="tools"><input id="search" placeholder="Search sweets and snacks" aria-label="Search"><span id="chips"></span></div>
+<div class="grid" id="products"><div class="spin"></div></div></div></section>
+<section id="about" class="alt-bg"><div class="wrap"><h2>About us</h2><p id="aboutText"></p>
+<div class="cols"><div class="box"><h3>Freshly prepared</h3><p>Every item is made by our own team.</p></div><div class="box"><h3>Order online</h3><p>Add to cart, confirm, and pay on delivery or at the store.</p></div><div class="box"><h3>Talk to us</h3><p>Ask our chat assistant or call the owner directly.</p></div></div></div></section>
+<section id="visit"><div class="wrap"><h2>Visit us</h2><div class="cols"><div class="box"><h3>Business timings</h3><p id="timings"></p></div><div class="box"><h3>Location</h3><p id="location"></p></div></div><div id="map" style="margin-top:20px"></div></div></section>
+<section id="contact" class="alt-bg"><div class="wrap"><h2>Contact</h2><div class="cols"><div class="box" id="contactInfo"></div>
+<form class="box stack" id="cform"><h3>Send us a message</h3><input name="name" placeholder="Your name" required><input name="phone" placeholder="Mobile number" inputmode="numeric" required><textarea name="message" rows="3" placeholder="Your message" required></textarea><button class="btn">Send message</button></form></div></div></section>
+<footer><div class="wrap"><p id="foot"></p><p id="social"></p></div></footer>
+<aside id="drawer" aria-label="Cart"><div class="drawerTop"><h2>Your cart</h2><button class="x" id="closeCart" aria-label="Close">×</button></div><div id="cartBody"></div></aside>
+<div id="modal"><div class="box" id="mbox"></div></div><div id="toasts"></div>
+<button id="top" aria-label="Back to top">↑</button><a id="wa" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a><button id="chatBtn" aria-label="Chat">🍬</button>
+<div id="chat"><div class="ch"><span>Abbas Sweets Assistant</span><button class="x" id="chatX" style="color:#fff;font-size:1.2rem">×</button></div><div id="msgs"></div><div class="qr" id="qr"></div>
+<form class="cin" id="chatForm"><input id="chatIn" placeholder="Ask about sweets, prices, timings…" autocomplete="off"><button class="btn">Send</button></form></div>
+<script src="app.js"></script></body></html>

@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner dashboard</title><link rel="stylesheet" href="style.css">
+<style>table{width:100%;border-collapse:collapse;background:#fff}td,th{padding:8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top;font-size:.92rem}.scroll{overflow:auto}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.badge{background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;font-size:.8rem}.stat{font-size:2rem;font-weight:700;color:var(--gold)}</style></head><body>
+<header><div class="wrap"><span class="brand">Abbas Sweets · Owner</span><a href="/" style="color:#fff">View website</a><button class="btn alt" id="out" style="display:none;color:#fff">Log out</button></div></header>
+<div class="wrap" style="padding-top:20px;padding-bottom:60px"><div id="app"></div></div><div id="toasts"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(u,m='GET',b){const o={method:m};if(b instanceof FormData)o.body=b;else if(b){o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(b)}
+ const r=await fetch(u,o),d=await r.json().catch(()=>({}));if(!r.ok){if(r.status==401&&u!='/api/admin/login')init();throw new Error(d.error||'Something went wrong')}return d}
+function toast(m,bad){const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=m;$('#toasts').append(t);setTimeout(()=>t.remove(),3000)}
+const wrap=fn=>async(...a)=>{try{await fn(...a)}catch(e){toast(e.message,true)}};
+let tab='Overview';
+async function init(){const {admin}=await api('/api/admin/me');$('#out').style.display=admin?'':'none';admin?show():loginUI()}
+function loginUI(){$('#app').innerHTML=`<form class="box stack" id="lf" style="max-width:360px;margin:60px auto"><h2>Owner login</h2><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password" required><button class="btn">Log in</button></form>`;
+ $('#lf').onsubmit=wrap(async e=>{e.preventDefault();await api('/api/admin/login','POST',Object.fromEntries(new FormData(e.target)));init()})}
+$('#out').onclick=async()=>{await api('/api/admin/logout','POST',{});init()};
+async function show(){const st=await api('/api/admin/stats');
+ $('#app').innerHTML=`<div class="tabs">${['Overview','Products','Orders','Enquiries','Business info'].map(t=>`<button class="chip ${t==tab?'on':''}" data-t="${t}">${t}${t=='Enquiries'&&st.unread?` <span class="badge">${st.unread}</span>`:''}</button>`).join('')}</div><div id="pane"></div>`;
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;show()});
+ ({Overview:()=>over(st),Products:prods,Orders:ords,Enquiries:enqs,'Business info':info})[tab]()}
+function over(s){$('#pane').innerHTML=`<div class="cols">${[['Total orders',s.orders],['Pending orders',s.pending],['Completed orders',s.completed],['Total enquiries',s.enquiries],['Unread enquiries',s.unread]].map(x=>`<div class="box"><div class="stat">${x[1]}</div>${x[0]}</div>`).join('')}</div>`}
+async function prods(){const L=await api('/api/products');
+ const form=p=>`<form class="box stack pf" data-id="${p.id||''}"><input name="name" placeholder="Product name" value="${esc(p.name)}" required><textarea name="description" rows="2" placeholder="Description">${esc(p.description)}</textarea><input name="price" type="number" step="0.01" min="0" placeholder="Price (₹) – leave empty if not set" value="${p.price??''}"><input name="unit" placeholder="Weight / quantity (e.g. 500 g)" value="${esc(p.unit)}"><input name="category" placeholder="Category" value="${esc(p.category||'Sweets')}"><label><input type="checkbox" name="available" value="1" ${p.available!==0?'checked':''} style="width:auto"> Available</label><input type="file" name="image" accept="image/*"><div class="row"><button class="btn">${p.id?'Save changes':'Add product'}</button>${p.id?`<button type="button" class="btn alt" data-del="${p.id}">Delete</button>`:''}</div></form>`;
+ $('#pane').innerHTML=`<div class="grid">${L.map(form).join('')}${form({name:'',description:'',unit:''})}</div>`;
+ document.querySelectorAll('.pf').forEach(f=>f.onsubmit=wrap(async e=>{e.preventDefault();const fd=new FormData(f);if(!f.available.checked)fd.set('available','0');const id=f.dataset.id;await api(id?'/api/admin/products/'+id:'/api/admin/products',id?'PUT':'POST',fd);toast('Saved');show()}));
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=wrap(async()=>{if(confirm('Delete this product?')){await api('/api/admin/products/'+b.dataset.del,'DELETE');show()}}))}
+async function ords(){const L=await api('/api/admin/orders'),S=['Pending','Confirmed','Preparing','Ready','Delivered','Cancelled'];
+ $('#pane').innerHTML=L.length?`<div class="scroll"><table><tr><th>ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Date</th><th>Status</th></tr>${L.map(o=>`<tr><td>#${o.id}</td><td>${esc(o.name)}<br>${esc(o.phone)}<br>${esc(o.address)}<br><i>${esc(o.notes)}</i></td><td>${o.items.map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</td><td>₹${o.total}</td><td>${esc(o.payment)}</td><td>${o.created_at}</td><td><select data-o="${o.id}">${S.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`:'<p>No orders yet.</p>';
+ document.querySelectorAll('[data-o]').forEach(s=>s.onchange=wrap(async()=>{await api('/api/admin/orders/'+s.dataset.o,'PUT',{status:s.value});toast('Order updated')}))}
+async function enqs(){const L=await api('/api/admin/enquiries');
+ $('#pane').innerHTML=L.length?`<div class="scroll"><table><tr><th>Date</th><th>Customer</th><th>Category</th><th>Message</th><th>Status</th></tr>${L.map(e=>`<tr><td>${e.created_at}</td><td>${esc(e.name)}<br>${esc(e.phone)}</td><td>${esc(e.category)}</td><td>${esc(e.message)}</td><td><select data-e="${e.id}">${['New','Read','Resolved'].map(s=>`<option ${s==e.status?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`:'<p>No enquiries yet.</p>';
+ document.querySelectorAll('[data-e]').forEach(s=>s.onchange=wrap(async()=>{await api('/api/admin/enquiries/'+s.dataset.e,'PUT',{status:s.value});toast('Enquiry updated')}))}
+async function info(){const s=await (await fetch('/api/settings')).json();
+ const F=[['business_name','Business name'],['owner_name','Owner name'],['phone','Contact number'],['whatsapp','WhatsApp number with country code (e.g. 919963132895)'],['owner_email','Owner email'],['timings','Business timings'],['location','Shop address (shows Google Map)'],['payment_options','Payment options, comma separated'],['facebook','Facebook link'],['instagram','Instagram link'],['about','About text']];
+ $('#pane').innerHTML=`<form class="box stack" id="sf" style="max-width:560px">${F.map(f=>`<label>${f[1]}<input name="${f[0]}" value="${esc(s[f[0]])}"></label>`).join('')}<button class="btn">Save</button></form>`;
+ $('#sf').onsubmit=wrap(async e=>{e.preventDefault();await api('/api/admin/settings','PUT',Object.fromEntries(new FormData(e.target)));toast('Saved. The website is updated.')})}
+init();
+</script></body></html>
